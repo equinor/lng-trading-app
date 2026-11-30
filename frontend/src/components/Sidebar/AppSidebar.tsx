@@ -6,6 +6,7 @@ import {
   Scale,
   ShieldCheck,
   Waypoints,
+  Zap,
 } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
@@ -33,6 +34,8 @@ const baseItems: Item[] = [
   { icon: Scale, tone: "sky", title: "LNG Balance", path: "/lng_balance" },
   { type: "separator", key: "lng-balance-flare-divider" },
   { icon: Flame, tone: "amber", title: "Flare Monitor", path: "/flare_monitor" },
+  { type: "separator", key: "flare-powerline-divider" },
+  { icon: Zap, tone: "teal", title: "Powerline Monitoring", path: "/powerline_monitoring" },
   { type: "separator", key: "pipeline-curve-builder-divider" },
   { icon: ChartSpline, tone: "rose", title: "Mid-term Curve Builder", path: "/mid_term_curves" },
 ]

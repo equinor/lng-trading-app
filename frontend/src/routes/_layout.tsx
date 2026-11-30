@@ -30,7 +30,9 @@ function Layout() {
   const isFullScreenRoute =
     pathname === "/mid_term_curves" || isNewsPath(pathname)
   const isWideRoute =
-    pathname === "/pipeline_nominations" || pathname === "/lng_balance"
+    pathname === "/pipeline_nominations" ||
+    pathname === "/lng_balance" ||
+    pathname === "/powerline_monitoring"
 
   return (
     <SidebarProvider

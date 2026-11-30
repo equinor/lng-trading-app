@@ -122,6 +122,11 @@ class Settings(BaseSettings):
         "ms_vulcan_gplng_plab.fundamentals_silver.lng_balance_model_daily_demand"
     )
 
+    # Hourly magnetic field readings from the Genscape powerline monitors at LNG plants (UTC hours)
+    POWERLINE_MONITORING_TABLE: str = (
+        "ms_vulcan_gplng_plab.fundamentals_silver.wm_genscape_lng_powerline_monitoring"
+    )
+
     SENTRY_DSN: str | None = None
 
     # --- Equinor Atlas Email ---
