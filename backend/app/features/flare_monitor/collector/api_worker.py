@@ -14,7 +14,10 @@ from app.features.flare_monitor.collector.api_source import (
     token_expiry,
 )
 from app.features.flare_monitor.collector.cache import ImageCache
-from app.features.flare_monitor.collector.classifier import ThermalBlobClassifier
+from app.features.flare_monitor.collector.classifier import (
+    CameraConfig,
+    ThermalBlobClassifier,
+)
 from app.features.flare_monitor.collector.processor import FlareProcessor
 from app.features.flare_monitor.collector.settings import CollectorSettings
 from app.features.flare_monitor.repository import FlareMonitorRepository
@@ -33,6 +36,32 @@ _CAMERA_LIST_TTL = dt.timedelta(hours=1)
 
 def _utc_now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
+
+
+def match_cameras(
+    listed: list[ApiCamera], tracked: dict[str, CameraConfig]
+) -> dict[str, ApiCamera]:
+    """The API cameras to read, keyed by the number used in image file names.
+
+    Each tracked camera is found by that number, or else by its exact WoodMac name. With no
+    tracked cameras every listed camera is used.
+    """
+    if not tracked:
+        return {c.file_id: c for c in listed if c.file_id}
+    by_file_id = {c.file_id: c for c in listed if c.file_id}
+    by_name = {c.name: c for c in listed}
+    targets: dict[str, ApiCamera] = {}
+    for file_id, config in tracked.items():
+        camera = by_file_id.get(file_id) or by_name.get(config.plant or "")
+        if camera is None:
+            logger.warning(
+                "Camera %s (%s) is not in WoodMac's camera list",
+                file_id,
+                config.plant,
+            )
+        else:
+            targets[file_id] = camera
+    return targets
 
 
 class ApiCollector:
@@ -96,24 +125,7 @@ class ApiCollector:
 
     def _targets(self, token: str) -> dict[str, ApiCamera]:
         """The cameras to read, keyed by the number used in image file names."""
-        listed = self._camera_list(token)
-        tracked = self._settings.cameras()
-        if not tracked:
-            return {c.file_id: c for c in listed if c.file_id}
-        by_file_id = {c.file_id: c for c in listed if c.file_id}
-        by_name = {c.name: c for c in listed}
-        targets: dict[str, ApiCamera] = {}
-        for file_id, config in tracked.items():
-            camera = by_file_id.get(file_id) or by_name.get(config.plant or "")
-            if camera is None:
-                logger.warning(
-                    "Camera %s (%s) is not in WoodMac's camera list",
-                    file_id,
-                    config.plant,
-                )
-            else:
-                targets[file_id] = camera
-        return targets
+        return match_cameras(self._camera_list(token), self._settings.cameras())
 
     def _since(self, file_id: str) -> dt.datetime:
         now = self._clock()
