@@ -11,13 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutPowerline_monitoringRouteImport } from './routes/_layout/powerline_monitoring'
 import { Route as LayoutPipeline_nominationsRouteImport } from './routes/_layout/pipeline_nominations'
 import { Route as LayoutNewsletterRouteImport } from './routes/_layout/newsletter'
 import { Route as LayoutNews_summary_condensedRouteImport } from './routes/_layout/news_summary_condensed'
 import { Route as LayoutNews_summaryRouteImport } from './routes/_layout/news_summary'
+import { Route as LayoutNewsRouteImport } from './routes/_layout/news'
 import { Route as LayoutMid_term_curvesRouteImport } from './routes/_layout/mid_term_curves'
 import { Route as LayoutLng_balanceRouteImport } from './routes/_layout/lng_balance'
 import { Route as LayoutFlare_monitorRouteImport } from './routes/_layout/flare_monitor'
+import { Route as LayoutNewsIndexRouteImport } from './routes/_layout/news/index'
+import { Route as LayoutNewsSummaryRouteImport } from './routes/_layout/news/summary'
+import { Route as LayoutNewsNewsletterRouteImport } from './routes/_layout/news/newsletter'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -28,6 +33,12 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutPowerline_monitoringRoute =
+  LayoutPowerline_monitoringRouteImport.update({
+    id: '/powerline_monitoring',
+    path: '/powerline_monitoring',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutPipeline_nominationsRoute =
   LayoutPipeline_nominationsRouteImport.update({
     id: '/pipeline_nominations',
@@ -50,6 +61,11 @@ const LayoutNews_summaryRoute = LayoutNews_summaryRouteImport.update({
   path: '/news_summary',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutNewsRoute = LayoutNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutMid_term_curvesRoute = LayoutMid_term_curvesRouteImport.update({
   id: '/mid_term_curves',
   path: '/mid_term_curves',
@@ -65,16 +81,36 @@ const LayoutFlare_monitorRoute = LayoutFlare_monitorRouteImport.update({
   path: '/flare_monitor',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutNewsIndexRoute = LayoutNewsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutNewsRoute,
+} as any)
+const LayoutNewsSummaryRoute = LayoutNewsSummaryRouteImport.update({
+  id: '/summary',
+  path: '/summary',
+  getParentRoute: () => LayoutNewsRoute,
+} as any)
+const LayoutNewsNewsletterRoute = LayoutNewsNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
+  getParentRoute: () => LayoutNewsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/flare_monitor': typeof LayoutFlare_monitorRoute
   '/lng_balance': typeof LayoutLng_balanceRoute
   '/mid_term_curves': typeof LayoutMid_term_curvesRoute
+  '/news': typeof LayoutNewsRouteWithChildren
   '/news_summary': typeof LayoutNews_summaryRoute
   '/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/newsletter': typeof LayoutNewsletterRoute
   '/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
+  '/news/newsletter': typeof LayoutNewsNewsletterRoute
+  '/news/summary': typeof LayoutNewsSummaryRoute
+  '/news/': typeof LayoutNewsIndexRoute
 }
 export interface FileRoutesByTo {
   '/flare_monitor': typeof LayoutFlare_monitorRoute
@@ -84,7 +120,11 @@ export interface FileRoutesByTo {
   '/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/newsletter': typeof LayoutNewsletterRoute
   '/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
   '/': typeof LayoutIndexRoute
+  '/news/newsletter': typeof LayoutNewsNewsletterRoute
+  '/news/summary': typeof LayoutNewsSummaryRoute
+  '/news': typeof LayoutNewsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,11 +132,16 @@ export interface FileRoutesById {
   '/_layout/flare_monitor': typeof LayoutFlare_monitorRoute
   '/_layout/lng_balance': typeof LayoutLng_balanceRoute
   '/_layout/mid_term_curves': typeof LayoutMid_term_curvesRoute
+  '/_layout/news': typeof LayoutNewsRouteWithChildren
   '/_layout/news_summary': typeof LayoutNews_summaryRoute
   '/_layout/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/_layout/newsletter': typeof LayoutNewsletterRoute
   '/_layout/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/_layout/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/news/newsletter': typeof LayoutNewsNewsletterRoute
+  '/_layout/news/summary': typeof LayoutNewsSummaryRoute
+  '/_layout/news/': typeof LayoutNewsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,10 +150,15 @@ export interface FileRouteTypes {
     | '/flare_monitor'
     | '/lng_balance'
     | '/mid_term_curves'
+    | '/news'
     | '/news_summary'
     | '/news_summary_condensed'
     | '/newsletter'
     | '/pipeline_nominations'
+    | '/powerline_monitoring'
+    | '/news/newsletter'
+    | '/news/summary'
+    | '/news/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/flare_monitor'
@@ -118,18 +168,27 @@ export interface FileRouteTypes {
     | '/news_summary_condensed'
     | '/newsletter'
     | '/pipeline_nominations'
+    | '/powerline_monitoring'
     | '/'
+    | '/news/newsletter'
+    | '/news/summary'
+    | '/news'
   id:
     | '__root__'
     | '/_layout'
     | '/_layout/flare_monitor'
     | '/_layout/lng_balance'
     | '/_layout/mid_term_curves'
+    | '/_layout/news'
     | '/_layout/news_summary'
     | '/_layout/news_summary_condensed'
     | '/_layout/newsletter'
     | '/_layout/pipeline_nominations'
+    | '/_layout/powerline_monitoring'
     | '/_layout/'
+    | '/_layout/news/newsletter'
+    | '/_layout/news/summary'
+    | '/_layout/news/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -150,6 +209,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof LayoutIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/powerline_monitoring': {
+      id: '/_layout/powerline_monitoring'
+      path: '/powerline_monitoring'
+      fullPath: '/powerline_monitoring'
+      preLoaderRoute: typeof LayoutPowerline_monitoringRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/pipeline_nominations': {
@@ -180,6 +246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutNews_summaryRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/news': {
+      id: '/_layout/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof LayoutNewsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/mid_term_curves': {
       id: '/_layout/mid_term_curves'
       path: '/mid_term_curves'
@@ -201,17 +274,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutFlare_monitorRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/news/': {
+      id: '/_layout/news/'
+      path: '/'
+      fullPath: '/news/'
+      preLoaderRoute: typeof LayoutNewsIndexRouteImport
+      parentRoute: typeof LayoutNewsRoute
+    }
+    '/_layout/news/summary': {
+      id: '/_layout/news/summary'
+      path: '/summary'
+      fullPath: '/news/summary'
+      preLoaderRoute: typeof LayoutNewsSummaryRouteImport
+      parentRoute: typeof LayoutNewsRoute
+    }
+    '/_layout/news/newsletter': {
+      id: '/_layout/news/newsletter'
+      path: '/newsletter'
+      fullPath: '/news/newsletter'
+      preLoaderRoute: typeof LayoutNewsNewsletterRouteImport
+      parentRoute: typeof LayoutNewsRoute
+    }
   }
 }
+
+interface LayoutNewsRouteChildren {
+  LayoutNewsNewsletterRoute: typeof LayoutNewsNewsletterRoute
+  LayoutNewsSummaryRoute: typeof LayoutNewsSummaryRoute
+  LayoutNewsIndexRoute: typeof LayoutNewsIndexRoute
+}
+
+const LayoutNewsRouteChildren: LayoutNewsRouteChildren = {
+  LayoutNewsNewsletterRoute: LayoutNewsNewsletterRoute,
+  LayoutNewsSummaryRoute: LayoutNewsSummaryRoute,
+  LayoutNewsIndexRoute: LayoutNewsIndexRoute,
+}
+
+const LayoutNewsRouteWithChildren = LayoutNewsRoute._addFileChildren(
+  LayoutNewsRouteChildren,
+)
 
 interface LayoutRouteChildren {
   LayoutFlare_monitorRoute: typeof LayoutFlare_monitorRoute
   LayoutLng_balanceRoute: typeof LayoutLng_balanceRoute
   LayoutMid_term_curvesRoute: typeof LayoutMid_term_curvesRoute
+  LayoutNewsRoute: typeof LayoutNewsRouteWithChildren
   LayoutNews_summaryRoute: typeof LayoutNews_summaryRoute
   LayoutNews_summary_condensedRoute: typeof LayoutNews_summary_condensedRoute
   LayoutNewsletterRoute: typeof LayoutNewsletterRoute
   LayoutPipeline_nominationsRoute: typeof LayoutPipeline_nominationsRoute
+  LayoutPowerline_monitoringRoute: typeof LayoutPowerline_monitoringRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
@@ -219,10 +331,12 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutFlare_monitorRoute: LayoutFlare_monitorRoute,
   LayoutLng_balanceRoute: LayoutLng_balanceRoute,
   LayoutMid_term_curvesRoute: LayoutMid_term_curvesRoute,
+  LayoutNewsRoute: LayoutNewsRouteWithChildren,
   LayoutNews_summaryRoute: LayoutNews_summaryRoute,
   LayoutNews_summary_condensedRoute: LayoutNews_summary_condensedRoute,
   LayoutNewsletterRoute: LayoutNewsletterRoute,
   LayoutPipeline_nominationsRoute: LayoutPipeline_nominationsRoute,
+  LayoutPowerline_monitoringRoute: LayoutPowerline_monitoringRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }
 

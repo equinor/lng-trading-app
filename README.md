@@ -398,6 +398,17 @@ It reads the images in `../woodmac_images` (any folder layout; use `--images` fo
 - Run it locally with `uv run --group collector python -m app.features.flare_monitor.collector` from `backend/` (set `FLARE_HEADED=true` to watch the browser; run `playwright install chromium` once). The WoodMac browser profiles and image folders used by `collect_woodmac_images.py` are in `.gitignore` because they hold session cookies.
 - The collector image is `backend/Dockerfile.collector`. Its Playwright base image tag must match the `playwright` version in `uv.lock`.
 
+## Powerline Monitoring page
+
+The page at `/powerline_monitoring` shows the Genscape hourly powerline magnetic field readings for the US LNG plants (Elba and Freeport), as in the Power BI "US Hourly Powerline Monitoring" report. Each plant has an area chart of the hourly readings with a dashed line at the average, and a table of readings by UTC hour (rows) and date (columns) with totals, which are averages. Readings at or above the plant's average are green, up to 5% below it grey and lower ones red. The 3 / 7 / 14 day switch picks how many dates are shown, counted back from the newest reading in the table (so a stalled feed still shows its last data).
+
+| Part | File |
+|------|------|
+| Backend feature | `backend/app/features/powerline_monitoring/` (`repository.py` reads the table, `service.py` builds the series and hour table and caches the readings for 5 minutes) |
+| Endpoint | `GET /api/v1/powerline-monitoring/overview?days=7` (1 to 31 days) |
+| Frontend feature | `frontend/src/features/powerline_monitoring/` and `frontend/src/routes/_layout/powerline_monitoring.tsx` |
+| Tests | `backend/tests/features/test_powerline_monitoring.py` |
+
 ## Mid-term Curves page
 
 The page at `/mid_term_curves` shows monthly price curves in three tabs: **Curve builder** (pick a curve per month and save the result as a custom curve), **Compare curves** (chart of standard and saved curves) and **Available curves** (table of every standard curve). The From / To filter and the Excel / CSV export in the page header apply to the active tab.
@@ -735,6 +746,7 @@ lng-trading-app/
 | `LNG_BALANCE_SUPPLY_HISTORY_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.lng_balance_model_daily_supply` | Same supply table with a snapshot per `forecast_date`, for comparing forecasts |
 | `LNG_BALANCE_DEMAND_HISTORY_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.lng_balance_model_daily_demand` | Same demand table with a snapshot per `forecast_date`, for comparing forecasts |
 | `FLARE_MONITOR_SCHEMA` | `ms_vulcan_gplng_plab.trader_news_app` | Schema holding the flare monitor tables |
+| `POWERLINE_MONITORING_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.wm_genscape_lng_powerline_monitoring` | Hourly powerline magnetic field readings per facility (UTC hours) |
 | `WOODMAC_USERNAME` / `WOODMAC_PASSWORD` | none | Service account the flare collector signs in with (Radix secrets, collector only) |
 | `WOODMAC_STORAGE_STATE` | none | Saved WoodMac session used by browser mode when the other sign-in routes fail (collector only) |
 | `FLARE_SOURCE` | `browser` | `api` reads frames from WoodMac's camera API with the token in `flare_api_token` (Radix); `browser` signs in to the WoodMac page (collector only) |

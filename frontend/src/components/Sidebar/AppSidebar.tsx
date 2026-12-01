@@ -2,12 +2,11 @@ import {
   ChartSpline,
   Flame,
   Home,
-  ListCollapse,
   Newspaper,
   Scale,
-  ScrollText,
   ShieldCheck,
   Waypoints,
+  Zap,
 } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
@@ -28,20 +27,15 @@ import { User } from "./User"
 const baseItems: Item[] = [
   { icon: Home, tone: "neutral", title: "Dashboard", path: "/" },
   { type: "separator", key: "dashboard-news-divider" },
-  { icon: Newspaper, tone: "neutral", title: "Newsletter", path: "/newsletter" },
-  { icon: ScrollText, tone: "neutral", title: "News Summary", path: "/news_summary" },
-  {
-    icon: ListCollapse,
-    tone: "neutral",
-    title: "News Summary (Condensed)",
-    path: "/news_summary_condensed",
-  },
+  { icon: Newspaper, tone: "neutral", title: "News", path: "/news" },
   { type: "separator", key: "news-pipeline-divider" },
   { icon: Waypoints, tone: "emerald", title: "Pipeline Nominations", path: "/pipeline_nominations" },
   { type: "separator", key: "pipeline-lng-balance-divider" },
   { icon: Scale, tone: "sky", title: "LNG Balance", path: "/lng_balance" },
   { type: "separator", key: "lng-balance-flare-divider" },
   { icon: Flame, tone: "amber", title: "Flare Monitor", path: "/flare_monitor" },
+  { type: "separator", key: "flare-powerline-divider" },
+  { icon: Zap, tone: "teal", title: "Powerline Monitoring", path: "/powerline_monitoring" },
   { type: "separator", key: "pipeline-curve-builder-divider" },
   { icon: ChartSpline, tone: "rose", title: "Mid-term Curve Builder", path: "/mid_term_curves" },
 ]
