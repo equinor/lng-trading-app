@@ -300,7 +300,7 @@ The page at `/lng_balance` shows the LNG balance model: supply, demand and **net
 
 ## Flare Monitor page
 
-The page at `/flare_monitor` shows whether LNG plant flares are burning, from the WoodMac Natural Gas Analyst thermal cameras. A separate worker (the `flare-collector` Radix component) collects and classifies the images; the web app only reads the results from Databricks.
+The page at `/flare_monitor` shows whether LNG plant flares are burning, from the WoodMac Natural Gas Analyst thermal cameras. A separate worker (the `flare-collector` Radix component) collects and classifies the images; the web app only reads the results from Databricks. The full data flow, tables, logins and the collect, label and deploy routine are in [docs/flare-monitor-end-to-end.md](docs/flare-monitor-end-to-end.md).
 
 **How it works**
 
@@ -345,6 +345,8 @@ The collector writes to the Databricks tables in `FLARE_MONITOR_SCHEMA`, so it n
 The token table holds a credential, so restrict who can read `flare_api_token`. A WoodMac API key, or a WoodMac login that is not tied to Equinor sign-on, would remove the need for the desktop.
 
 *Getting images to label:* `uv run --group collector python -m app.features.flare_monitor.collector.fetch_images --hours 12` signs in, makes sure the `FLARE_CAMERAS` cameras are on the dashboard, and saves the last 12 hours of their images (about 140 per camera) to `FLARE_CACHE_DIR/<camera id>/`. It needs no Databricks, classifies nothing and skips cameras that are not in `FLARE_CAMERAS`. Run it again to add newer images; files already saved are skipped.
+
+*Images from a specific day:* `uv run --group collector python -m app.features.flare_monitor.collector.fetch_images --date 2026-10-07 --camera 1093` saves every frame (about 284 per camera, one every 5 minutes) dated that day. Add `--to 2026-10-09` for a range and repeat `--camera` for several cameras; without `--camera` it fetches every camera in `FLARE_CAMERAS`. It calls the camera API with the login token stored in Databricks (or `WOODMAC_ACCESS_TOKEN`), so it needs no browser sign-in and does not touch your WoodMac dashboard. WoodMac keeps months of history (tested back to 1 Aug 2026). The date is the date in the file names, which WoodMac stamps with a fixed UTC-5 clock all year, so 7 Oct runs from 05:00 UTC on 7 Oct to 05:00 UTC on 8 Oct.
 
 *Labelling and checking the rule:* see below.
 

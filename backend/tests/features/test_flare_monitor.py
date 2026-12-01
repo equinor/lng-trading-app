@@ -13,12 +13,13 @@ import pytest
 from PIL import Image
 
 from app.features.flare_monitor.collector.api_source import WoodMacApi, token_expiry
-from app.features.flare_monitor.collector.api_worker import ApiCollector
+from app.features.flare_monitor.collector.api_worker import ApiCollector, match_cameras
 from app.features.flare_monitor.collector.cache import ImageCache
 from app.features.flare_monitor.collector.classifier import (
     CameraConfig,
     ThermalBlobClassifier,
 )
+from app.features.flare_monitor.collector.fetch_images import fetch_days
 from app.features.flare_monitor.collector.filenames import parse_image_name
 from app.features.flare_monitor.collector.processor import FlareProcessor
 from app.features.flare_monitor.collector.settings import (
@@ -637,6 +638,32 @@ def test_api_mode_backfills_a_long_gap_in_windows(tmp_path: Path) -> None:
     assert (
         len(image_calls) > 2
     )  # more than one request: the API only returns a day at a time
+
+
+def test_fetch_days_saves_only_frames_dated_that_day(tmp_path: Path) -> None:
+    # Four frames a day from 19 to 23 Nov, all from 06:00 UTC on (the real file-name clock is
+    # UTC-5, so a day never starts before 05:00 UTC); the fake stamps names in UTC.
+    frames = [
+        dt.datetime(2026, 11, day, hour, tzinfo=UTC)
+        for day in range(19, 24)
+        for hour in (6, 12, 18, 23)
+    ]
+    woodmac = FakeWoodMac({1: frames, 2: []})
+    api = WoodMacApi(
+        "https://api.test/natgas/iot/v1",
+        httpx.Client(transport=httpx.MockTransport(woodmac.handler)),
+    )
+    targets = match_cameras(api.cameras("good-token"), {"1001": CameraConfig()})
+    cache = ImageCache(tmp_path, 6)
+    day = dt.date(2026, 11, 21)
+
+    saved = fetch_days(api, "good-token", targets, cache, day, day)
+
+    names = sorted(path.name for path in (tmp_path / "1001").glob("*.jpg"))
+    assert saved == {"1001": 4} and len(names) == 4
+    assert all(name.startswith("1001_20261121_") for name in names)
+    # Asking again finds the files already there.
+    assert fetch_days(api, "good-token", targets, cache, day, day) == {"1001": 0}
 
 
 def test_api_mode_waits_for_a_usable_token(tmp_path: Path) -> None:
