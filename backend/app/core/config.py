@@ -127,6 +127,11 @@ class Settings(BaseSettings):
         "ms_vulcan_gplng_plab.fundamentals_silver.wm_genscape_lng_powerline_monitoring"
     )
 
+    # Planned and unplanned LNG plant and train outages from WoodMac, Kpler, Platts and Kayrros
+    PLANT_OUTAGES_TABLE: str = (
+        "ms_vulcan_gplng_plab.fundamentals_silver.lng_outage_events"
+    )
+
     SENTRY_DSN: str | None = None
 
     # --- Equinor Atlas Email ---

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutPowerline_monitoringRouteImport } from './routes/_layout/powerline_monitoring'
+import { Route as LayoutPlant_outagesRouteImport } from './routes/_layout/plant_outages'
 import { Route as LayoutPipeline_nominationsRouteImport } from './routes/_layout/pipeline_nominations'
 import { Route as LayoutNewsletterRouteImport } from './routes/_layout/newsletter'
 import { Route as LayoutNews_summary_condensedRouteImport } from './routes/_layout/news_summary_condensed'
@@ -39,6 +40,11 @@ const LayoutPowerline_monitoringRoute =
     path: '/powerline_monitoring',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutPlant_outagesRoute = LayoutPlant_outagesRouteImport.update({
+  id: '/plant_outages',
+  path: '/plant_outages',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutPipeline_nominationsRoute =
   LayoutPipeline_nominationsRouteImport.update({
     id: '/pipeline_nominations',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/newsletter': typeof LayoutNewsletterRoute
   '/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/plant_outages': typeof LayoutPlant_outagesRoute
   '/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
   '/news/newsletter': typeof LayoutNewsNewsletterRoute
   '/news/summary': typeof LayoutNewsSummaryRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/newsletter': typeof LayoutNewsletterRoute
   '/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/plant_outages': typeof LayoutPlant_outagesRoute
   '/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
   '/': typeof LayoutIndexRoute
   '/news/newsletter': typeof LayoutNewsNewsletterRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/_layout/news_summary_condensed': typeof LayoutNews_summary_condensedRoute
   '/_layout/newsletter': typeof LayoutNewsletterRoute
   '/_layout/pipeline_nominations': typeof LayoutPipeline_nominationsRoute
+  '/_layout/plant_outages': typeof LayoutPlant_outagesRoute
   '/_layout/powerline_monitoring': typeof LayoutPowerline_monitoringRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/news/newsletter': typeof LayoutNewsNewsletterRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/news_summary_condensed'
     | '/newsletter'
     | '/pipeline_nominations'
+    | '/plant_outages'
     | '/powerline_monitoring'
     | '/news/newsletter'
     | '/news/summary'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/news_summary_condensed'
     | '/newsletter'
     | '/pipeline_nominations'
+    | '/plant_outages'
     | '/powerline_monitoring'
     | '/'
     | '/news/newsletter'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_layout/news_summary_condensed'
     | '/_layout/newsletter'
     | '/_layout/pipeline_nominations'
+    | '/_layout/plant_outages'
     | '/_layout/powerline_monitoring'
     | '/_layout/'
     | '/_layout/news/newsletter'
@@ -216,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/powerline_monitoring'
       fullPath: '/powerline_monitoring'
       preLoaderRoute: typeof LayoutPowerline_monitoringRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/plant_outages': {
+      id: '/_layout/plant_outages'
+      path: '/plant_outages'
+      fullPath: '/plant_outages'
+      preLoaderRoute: typeof LayoutPlant_outagesRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/pipeline_nominations': {
@@ -323,6 +342,7 @@ interface LayoutRouteChildren {
   LayoutNews_summary_condensedRoute: typeof LayoutNews_summary_condensedRoute
   LayoutNewsletterRoute: typeof LayoutNewsletterRoute
   LayoutPipeline_nominationsRoute: typeof LayoutPipeline_nominationsRoute
+  LayoutPlant_outagesRoute: typeof LayoutPlant_outagesRoute
   LayoutPowerline_monitoringRoute: typeof LayoutPowerline_monitoringRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
@@ -336,6 +356,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutNews_summary_condensedRoute: LayoutNews_summary_condensedRoute,
   LayoutNewsletterRoute: LayoutNewsletterRoute,
   LayoutPipeline_nominationsRoute: LayoutPipeline_nominationsRoute,
+  LayoutPlant_outagesRoute: LayoutPlant_outagesRoute,
   LayoutPowerline_monitoringRoute: LayoutPowerline_monitoringRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }

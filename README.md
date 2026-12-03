@@ -411,6 +411,22 @@ The page at `/powerline_monitoring` shows the Genscape hourly powerline magnetic
 | Frontend feature | `frontend/src/features/powerline_monitoring/` and `frontend/src/routes/_layout/powerline_monitoring.tsx` |
 | Tests | `backend/tests/features/test_powerline_monitoring.py` |
 
+## Plant Outages page
+
+The page at `/plant_outages` shows planned and unplanned LNG outages from WoodMac, Kpler, Platts and Kayrros (table `lng_outage_events`), one row per plant and grouped by country, on a shared timeline. Filter by country (several at once), source, planned or unplanned, and period (the default is the past and next 12 months). Click a plant to list its events below; hover a bar to read the event in full.
+
+- **Lanes by source.** The sources report the same outages independently, so each source has its own lane in a plant's row (top to bottom: WoodMac, Kpler, Platts, Kayrros), and overlapping events from one source stack. Because of this the page never adds events or lost volume across sources; the "By source" table keeps them apart.
+- **Open-ended outages** (no end date yet) fade out to the right. An open-ended event whose last date was within the past 7 days still counts as under way, because satellite-observed outages end on the last day they were seen.
+- **Clean-up in the service.** Countries are spelled differently by the sources, so "Russian Federation" becomes "Russia" and "UAE" becomes "United Arab Emirates", and each plant gets its commonest country. Three plants that one source reports without a country are filled from a small list in `service.py`, and anything else shows as "Unknown". Only the latest version of each event is read (`is_latest_version`).
+- **Lost volume** is each event's total over its whole length, even where only part of it falls in the period shown.
+
+| Part | File |
+|------|------|
+| Backend feature | `backend/app/features/plant_outages/` (`repository.py` reads the table, `service.py` does the filtering, clean-up and summaries, with the table cached for 15 minutes) |
+| Endpoint | `GET /api/v1/plant-outages/overview?countries=Qatar\|Oman&sources=Kpler&types=unplanned&start=2026-01-01&end=2026-12-31` (every parameter optional; lists are `\|` separated) |
+| Frontend feature | `frontend/src/features/plant_outages/` and `frontend/src/routes/_layout/plant_outages.tsx` |
+| Tests | `backend/tests/features/test_plant_outages.py` |
+
 ## Mid-term Curves page
 
 The page at `/mid_term_curves` shows monthly price curves in three tabs: **Curve builder** (pick a curve per month and save the result as a custom curve), **Compare curves** (chart of standard and saved curves) and **Available curves** (table of every standard curve). The From / To filter and the Excel / CSV export in the page header apply to the active tab.
@@ -749,6 +765,7 @@ lng-trading-app/
 | `LNG_BALANCE_DEMAND_HISTORY_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.lng_balance_model_daily_demand` | Same demand table with a snapshot per `forecast_date`, for comparing forecasts |
 | `FLARE_MONITOR_SCHEMA` | `ms_vulcan_gplng_plab.trader_news_app` | Schema holding the flare monitor tables |
 | `POWERLINE_MONITORING_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.wm_genscape_lng_powerline_monitoring` | Hourly powerline magnetic field readings per facility (UTC hours) |
+| `PLANT_OUTAGES_TABLE` | `ms_vulcan_gplng_plab.fundamentals_silver.lng_outage_events` | Planned and unplanned LNG plant and train outages from WoodMac, Kpler, Platts and Kayrros |
 | `WOODMAC_USERNAME` / `WOODMAC_PASSWORD` | none | Service account the flare collector signs in with (Radix secrets, collector only) |
 | `WOODMAC_STORAGE_STATE` | none | Saved WoodMac session used by browser mode when the other sign-in routes fail (collector only) |
 | `FLARE_SOURCE` | `browser` | `api` reads frames from WoodMac's camera API with the token in `flare_api_token` (Radix); `browser` signs in to the WoodMac page (collector only) |
