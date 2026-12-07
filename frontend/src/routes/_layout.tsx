@@ -32,7 +32,8 @@ function Layout() {
   const isWideRoute =
     pathname === "/pipeline_nominations" ||
     pathname === "/lng_balance" ||
-    pathname === "/powerline_monitoring"
+    pathname === "/powerline_monitoring" ||
+    pathname === "/plant_outages"
 
   return (
     <SidebarProvider

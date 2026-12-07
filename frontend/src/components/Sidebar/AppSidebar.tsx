@@ -6,6 +6,7 @@ import {
   Scale,
   ShieldCheck,
   Waypoints,
+  Wrench,
   Zap,
 } from "lucide-react"
 
@@ -36,6 +37,8 @@ const baseItems: Item[] = [
   { icon: Flame, tone: "amber", title: "Flare Monitor", path: "/flare_monitor" },
   { type: "separator", key: "flare-powerline-divider" },
   { icon: Zap, tone: "teal", title: "Powerline Monitoring", path: "/powerline_monitoring" },
+  { type: "separator", key: "powerline-outages-divider" },
+  { icon: Wrench, tone: "indigo", title: "Plant Outages", path: "/plant_outages" },
   { type: "separator", key: "pipeline-curve-builder-divider" },
   { icon: ChartSpline, tone: "rose", title: "Mid-term Curve Builder", path: "/mid_term_curves" },
 ]
