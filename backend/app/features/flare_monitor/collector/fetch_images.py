@@ -6,6 +6,9 @@
     # every frame of one day (or a range), through the camera API (no browser, no sign-in)
     uv run --group collector python -m app.features.flare_monitor.collector.fetch_images \\
         --date 2026-10-07 --camera 1093
+    # every frame since a time (with its time zone) up to now, the same way
+    uv run --group collector python -m app.features.flare_monitor.collector.fetch_images \\
+        --since 2026-12-06T23:00-06:00 --camera 1577 --camera 1571
 
 No Databricks and nothing classified. The by-hours route signs in, makes sure the cameras are on
 the dashboard, and saves the images under FLARE_CACHE_DIR/<camera id>/. The by-date route calls
@@ -44,7 +47,8 @@ from app.features.flare_monitor.repository import FlareMonitorRepository
 logger = logging.getLogger(__name__)
 
 _NAME_DATE = re.compile(r"_(\d{8})_")
-_UTC = ZoneInfo("UTC")
+# WoodMac's file-name clock: UTC-5 all year, with no daylight saving.
+_FILE_CLOCK = ZoneInfo("Etc/GMT+5")
 _DOWNLOADS = 8
 _DAY = dt.timedelta(days=1)
 
@@ -56,8 +60,12 @@ def fetch_days(
     cache: ImageCache,
     first: dt.date,
     last: dt.date,
+    since: dt.datetime | None = None,
 ) -> dict[str, int]:
     """Save every frame whose file name is dated from `first` to `last`. Returns new files per camera.
+
+    With `since` (a timezone-aware time), frames taken before it are left out, so a run can start
+    part-way through a day.
 
     The camera API answers with up to 24 hours from a start time. The file-name clock is UTC-5
     (or UTC-4 if WoodMac ever follows daylight saving), so the days are asked for from 03:00 UTC
@@ -76,12 +84,13 @@ def fetch_days(
         while start < end:
             for image in api.images(token, camera.api_id, start):
                 match = _NAME_DATE.search(image.file_name)
-                parsed = parse_image_name(image.file_name, _UTC)
+                parsed = parse_image_name(image.file_name, _FILE_CLOCK)
                 if (
                     match
                     and match[1] in wanted
                     and parsed
                     and parsed.camera_id == file_id
+                    and (since is None or parsed.taken_at >= since)
                 ):
                     frames[image.file_name] = image
             start += _DAY
@@ -138,7 +147,12 @@ def _stored_token(settings: CollectorSettings) -> str:
     return str(row["access_token"])
 
 
-def fetch_by_date(first: dt.date, last: dt.date, only: list[str]) -> None:
+def fetch_by_date(
+    first: dt.date,
+    last: dt.date,
+    only: list[str],
+    since: dt.datetime | None = None,
+) -> None:
     settings = CollectorSettings()
     configured = settings.cameras()
     token = _stored_token(settings)
@@ -161,10 +175,11 @@ def fetch_by_date(first: dt.date, last: dt.date, only: list[str]) -> None:
     if not targets:
         raise SystemExit("No cameras to fetch.")
     cache = ImageCache(settings.cache_dir, settings.FLARE_CACHE_HOURS)
-    saved = fetch_days(api, token, targets, cache, first, last)
+    saved = fetch_days(api, token, targets, cache, first, last, since)
     print(  # noqa: T201
         f"Saved {sum(saved.values())} new image(s) to {settings.cache_dir.resolve()} "
         f"for {first} to {last}"
+        + (f", from {since.isoformat(timespec='minutes')}" if since else "")
     )
     for camera_id, count in sorted(saved.items(), key=lambda item: int(item[0])):
         plant = configured[camera_id].plant if camera_id in configured else ""
@@ -235,6 +250,14 @@ def main() -> None:
         help="fetch every frame dated this day (YYYY-MM-DD) from the camera API instead",
     )
     parser.add_argument(
+        "--since",
+        type=dt.datetime.fromisoformat,
+        help=(
+            "fetch every frame taken at or after this time, up to now, from the camera API, "
+            "for example 2026-12-06T23:00-06:00 (the time zone is required)"
+        ),
+    )
+    parser.add_argument(
         "--to",
         type=dt.date.fromisoformat,
         help="with --date, the last day to fetch (default: the same day)",
@@ -243,12 +266,23 @@ def main() -> None:
         "--camera",
         action="append",
         default=[],
-        help="with --date, only this camera id (repeat for several; default: all in FLARE_CAMERAS)",
+        help="with --date or --since, only this camera id (repeat for several; default: all in FLARE_CAMERAS)",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     # The image links are signed, so keep the HTTP client from logging them.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    if args.since is not None:
+        if args.date is not None:
+            raise SystemExit("Use --date or --since, not both")
+        if args.since.tzinfo is None:
+            raise SystemExit(
+                "--since needs a time zone, for example 2026-12-06T23:00-06:00"
+            )
+        first = args.since.astimezone(_FILE_CLOCK).date()
+        today = dt.datetime.now(dt.timezone.utc).astimezone(_FILE_CLOCK).date()
+        fetch_by_date(first, max(args.to or today, first), args.camera, args.since)
+        return
     if args.date is not None:
         last = args.to or args.date
         if last < args.date:

@@ -9,7 +9,15 @@ from PIL import Image
 
 from app.features.flare_monitor.collector.state import Label
 
-CLASSIFIER_VERSION = "thermal-2"
+CLASSIFIER_VERSION = "thermal-3"
+
+# A frame with no structure at all (fog, ice, or a camera that has gone blank) holds only noise and
+# smooth gradients: nothing in it stands out from the area around it. After a light 3x3 blur (so a
+# single hot pixel does not count), the strongest local contrast in such frames stayed under 24
+# grey levels, while the faintest flame seen through haze that people labelled as a flare was above
+# 25.
+MIN_LOCAL_CONTRAST = 25.0
+_CONTRAST_RADIUS = 12
 
 
 @dataclass(frozen=True)
@@ -74,25 +82,66 @@ def crop_region(grey: np.ndarray, roi: tuple[float, float, float, float]) -> np.
     ]
 
 
+def _box3(grey: np.ndarray) -> np.ndarray:
+    height, width = grey.shape
+    padded = np.pad(grey.astype(np.float64), 1, mode="edge")
+    total = np.zeros((height, width))
+    for i in range(3):
+        for j in range(3):
+            total += padded[i : i + height, j : j + width]
+    return total / 9.0
+
+
+def local_contrast_peak(grey: np.ndarray) -> float:
+    """How far the most outstanding pixel is from the average of the square around it.
+
+    A flame or a hot stack stands well clear of its surroundings; noise, haze and smooth gradients
+    do not. The frame is blurred 3x3 first so that one hot pixel is not mistaken for a flame.
+    """
+    radius = _CONTRAST_RADIUS
+    size = 2 * radius + 1
+    height, width = grey.shape
+    grey = _box3(grey)
+    padded = np.pad(grey.astype(np.float64), radius, mode="edge")
+    integral = np.zeros((padded.shape[0] + 1, padded.shape[1] + 1))
+    integral[1:, 1:] = padded.cumsum(axis=0).cumsum(axis=1)
+    window = (
+        integral[size : size + height, size : size + width]
+        - integral[:height, size : size + width]
+        - integral[size : size + height, :width]
+        + integral[:height, :width]
+    )
+    return float(np.abs(grey - window / (size * size)).max())
+
+
+def is_featureless(grey: np.ndarray) -> bool:
+    """A frame with nothing in it to judge: no scene, no stack, no flame."""
+    return local_contrast_peak(grey) < MIN_LOCAL_CONTRAST
+
+
 class ThermalBlobClassifier:
     """Classifier for the thermal (infrared) cameras, with two ways of reading a flare.
 
     `blob` mode finds a small bright blob (a flame) and judges it against the image's own median,
     so it is not thrown by the cameras' automatic brightness scaling. `glow` mode reads a stack
-    that goes white when hot, from the region's overall brightness. Swap in a trained model
-    through the `Classifier` protocol.
+    that goes white when hot, from the region's overall brightness. A frame with no structure at
+    all is unusable in either mode. Swap in a trained model through the `Classifier` protocol.
     """
 
     version = CLASSIFIER_VERSION
 
     def classify(self, image_bytes: bytes, config: CameraConfig) -> Classification:
         grey = decode_grey(image_bytes)
-        if grey is None:
+        if grey is None or is_featureless(grey):
             return _UNUSABLE
         return self.classify_grey(grey, config)
 
     def classify_grey(self, grey: np.ndarray, config: CameraConfig) -> Classification:
-        """Classify an already decoded greyscale image (used to sweep thresholds quickly)."""
+        """Classify an already decoded greyscale image (used to sweep thresholds quickly).
+
+        This does not apply the featureless-frame check, which needs a pass over the whole image;
+        `classify` does, and the labelling report applies it once per image.
+        """
         region = crop_region(grey, config.roi)
         if region.size == 0:
             return _UNUSABLE

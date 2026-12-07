@@ -52,8 +52,16 @@ def _jpeg(array: np.ndarray) -> bytes:
     return buffer.getvalue()
 
 
+def _landmark(pixels: np.ndarray) -> np.ndarray:
+    """A dark patch outside every test region, so the scene is not pure noise (a real frame is not)."""
+    pixels[400:430, 20:50] = 0
+    return pixels
+
+
 def _scene(flare: bool, seed: int = 0) -> bytes:
-    pixels = np.random.default_rng(seed).normal(70, 8, (512, 640)).clip(0, 255)
+    pixels = _landmark(
+        np.random.default_rng(seed).normal(70, 8, (512, 640)).clip(0, 255)
+    )
     if flare:
         pixels[40:100, 30:90] = 240
     return _jpeg(pixels)
@@ -92,6 +100,34 @@ def test_blank_or_corrupt_images_are_unusable_not_clear() -> None:
         _jpeg(np.full((512, 640), 128.0)), CameraConfig()
     ).usable
     assert not classifier.classify(b"not an image", CameraConfig()).usable
+
+
+def _haze(seed: int = 0, dot: bool = False) -> bytes:
+    """A frame of grey noise and a smooth gradient, like a camera looking into fog."""
+    rng = np.random.default_rng(seed)
+    gradient = np.linspace(100, 125, 512)[:, None] + np.zeros((1, 640))
+    pixels = gradient + rng.normal(0, 4, (512, 640))
+    if dot:
+        y, x = np.ogrid[:512, :640]
+        pixels += 90 * np.exp(-(((y - 120) ** 2 + (x - 60) ** 2) / (2 * 4.0**2)))
+    return _jpeg(pixels.clip(0, 255))
+
+
+def test_a_frame_with_no_structure_is_unusable_in_either_mode() -> None:
+    classifier = ThermalBlobClassifier()
+    glow = CameraConfig(mode="glow", glow_clear=60.0, glow_flare=120.0)
+
+    for config in (CameraConfig(), glow):
+        result = classifier.classify(_haze(), config)
+        assert not result.usable and result.label is Label.UNCERTAIN
+
+
+def test_a_faint_flame_in_haze_is_still_usable() -> None:
+    result = ThermalBlobClassifier().classify(
+        _haze(dot=True), CameraConfig(hot_delta=60.0, min_pixels=20)
+    )
+
+    assert result.usable and result.label is Label.FLARE
 
 
 def _tracker(state: FlareState = FlareState.UNKNOWN) -> CameraTracker:
@@ -666,6 +702,27 @@ def test_fetch_days_saves_only_frames_dated_that_day(tmp_path: Path) -> None:
     assert fetch_days(api, "good-token", targets, cache, day, day) == {"1001": 0}
 
 
+def test_fetch_days_since_leaves_out_earlier_frames(tmp_path: Path) -> None:
+    frames = [dt.datetime(2026, 11, 21, hour, tzinfo=UTC) for hour in (6, 12, 18, 23)]
+    woodmac = FakeWoodMac({1: frames, 2: []})
+    api = WoodMacApi(
+        "https://api.test/natgas/iot/v1",
+        httpx.Client(transport=httpx.MockTransport(woodmac.handler)),
+    )
+    targets = match_cameras(api.cameras("good-token"), {"1001": CameraConfig()})
+    day = dt.date(2026, 11, 21)
+    # The file-name clock is UTC-5, so a name stamped 12:00 was taken at 17:00 UTC.
+    since = dt.datetime(2026, 11, 21, 17, tzinfo=UTC)
+
+    saved = fetch_days(
+        api, "good-token", targets, ImageCache(tmp_path, 6), day, day, since
+    )
+
+    names = sorted(path.name for path in (tmp_path / "1001").glob("*.jpg"))
+    assert saved == {"1001": 3}
+    assert [name.split("_")[2][:2] for name in names] == ["12", "18", "23"]
+
+
 def test_api_mode_waits_for_a_usable_token(tmp_path: Path) -> None:
     clock = Clock()
     woodmac = FakeWoodMac(
@@ -718,7 +775,9 @@ def _stack_scene(
     level: float | None, seed: int = 0, background: float = 150.0
 ) -> bytes:
     """A bright scene with a stack whose region has the given average brightness."""
-    pixels = np.random.default_rng(seed).normal(background, 8, (512, 640)).clip(0, 255)
+    pixels = _landmark(
+        np.random.default_rng(seed).normal(background, 8, (512, 640)).clip(0, 255)
+    )
     if level is not None:
         left, top, right, bottom = STACK
         pixels[
