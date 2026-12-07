@@ -293,7 +293,7 @@ Run this for one camera at a time, starting with the ones that are untuned or wr
 - Radix rebuilds the collector and restarts the pod. At startup (step 0 of diagram 1.1) the pod
   loads the new `FLARE_CAMERAS`.
 - From then on, new frames use the new settings and the new rows show `classifier_version`
-  `thermal-2`. Rows already stored keep their old labels.
+  `thermal-3`. Rows already stored keep their old labels.
 - Stop any local collector first, because it writes to the same tables as the pod.
 
 **What the loop touches.** This loop never talks to Databricks and never touches the pod.
@@ -312,7 +312,7 @@ so do not run both at once.
 
 ## 2. The classifier is a rule, not a trained model
 
-`ThermalBlobClassifier` (`collector/classifier.py`, version tag `thermal-2`) looks at one image at
+`ThermalBlobClassifier` (`collector/classifier.py`, version tag `thermal-3`) looks at one image at
 a time and returns `flare`, `no_flare` or `uncertain`, plus a `usable` flag. "Training" means
 choosing, per camera, a **region** and **thresholds** from your labels.
 
@@ -326,7 +326,9 @@ Details that matter:
 - A `glow` camera without both levels set returns `uncertain` for every image (it still stores the
   region brightness in `peak_delta`).
 - `usable=false` means a blocked lens or lost signal (flat image, or more than 90% clipped
-  pixels). Unusable images never count as "off".
+  pixels), or a frame with no structure at all (fog, ice or a blank camera: no pixel stands more
+  than 25 grey levels from the average around it, after a light blur, `MIN_LOCAL_CONTRAST`). Unusable images never
+  count as "off". After three in a row the camera is Unknown.
 - In glow mode the existing columns are reused: `peak_delta` = region mean brightness, `score` =
   position between the two levels, `hot_pixels` = 0.
 - `roi` is `[left, top, right, bottom]` as fractions of the image. Keep stacks that glow all the
@@ -599,7 +601,7 @@ All commands run from `backend\`.
 | Goal | Command | How long it collects | Writes to Databricks? |
 |---|---|---|---|
 | **A burst of history** (best for a first pass) | `uv run --group collector python -m app.features.flare_monitor.collector.fetch_images --hours 12` | One run loads the last `--hours` (default 12) of frames and waits until no new images arrive, at most `--max-seconds` (default 300). WoodMac returns at most 24 h per request, so treat 24 h as the safe maximum per run | No |
-| **A specific day** (for example a day you know the flare was off) | `uv run --group collector python -m app.features.flare_monitor.collector.fetch_images --date 2026-10-07 --camera 1093` (add `--to <date>` for a range, repeat `--camera` for several) | Every frame dated that day (about 284 per camera), straight from the camera API with the stored token: no browser, no dashboard change. WoodMac keeps months of history (tested back to 1 Aug 2026). The date is the one in the file names, from a fixed UTC-5 clock | No |
+| **A specific day** (for example a day you know the flare was off) | `uv run --group collector python -m app.features.flare_monitor.collector.fetch_images --date 2026-10-07 --camera 1093` (add `--to <date>` for a range, repeat `--camera` for several; or `--since 2026-12-06T23:00-06:00` for everything from a time, with its time zone, up to now) | Every frame dated that day (about 284 per camera), straight from the camera API with the stored token: no browser, no dashboard change. WoodMac keeps months of history (tested back to 1 Aug 2026). The date is the one in the file names, from a fixed UTC-5 clock | No |
 | **Continuous collection** | `uv run --group collector python -m app.features.flare_monitor.collector` | Runs until you stop it: one cycle every 5 min, images kept 720 h (30 days) | **Yes** (live tables) |
 
 How much do you get? A camera publishes a frame about every 5 to 7 minutes, so about 140 frames
@@ -674,7 +676,7 @@ apart will flip with brightness drift.
 1. `git add radixconfig.yaml README.md flare_labels.json` (images, `.env` and the Edge profile are
    git-ignored). Commit and push `flaring-scraper/cheyenne`.
 2. Open a pull request and merge to `main`. The merge must include the glow-mode code
-   (`CLASSIFIER_VERSION = "thermal-2"`): until it is merged and Radix rebuilds, the pod keeps
+   (`CLASSIFIER_VERSION = "thermal-3"`): until it is merged and Radix rebuilds, the pod keeps
    running the old rule (`thermal-blob-1`).
 3. Radix rebuilds the collector from `backend/Dockerfile.collector`. The image has not been
    built locally (Docker is not available on this machine), so watch the first build. Its
@@ -688,7 +690,7 @@ apart will flip with brightness drift.
 | Pod running | Radix console, `flare-collector` logs | `Flare collector started in API mode: N camera(s) configured` with the right N |
 | Reading frames | Logs | `API read: X frame(s) downloaded, Y new` every cycle |
 | Token fine | Logs, and `SELECT expires_at FROM ...flare_api_token` | No "expired" or "rejected" warnings |
-| New rule live | `SELECT classifier_version, count(*) FROM ...flare_observations WHERE ingested_at > now() - interval 1 hour GROUP BY 1` | `thermal-2` |
+| New rule live | `SELECT classifier_version, count(*) FROM ...flare_observations WHERE ingested_at > now() - interval 1 hour GROUP BY 1` | `thermal-3` |
 | Cameras present | `SELECT camera_id, max(image_ts) FROM ...flare_observations GROUP BY 1` | Every tracked camera within about 10 minutes |
 | Page | `/flare_monitor` | Cards with state, "Updated" timestamps, no stale badges |
 
