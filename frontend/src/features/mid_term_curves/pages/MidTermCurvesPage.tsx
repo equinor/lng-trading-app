@@ -35,7 +35,7 @@ const TABS = [
   { value: "available", label: "Available curves" },
 ]
 const DEFAULT_FROM_DATE = "2026-01-01"
-const DEFAULT_TO_DATE = "2050-12-31"
+const DEFAULT_TO_DATE = "2038-12-31"
 
 function readActiveTab() {
   const saved = readString(window.localStorage, ACTIVE_TAB_STORAGE_KEY)
