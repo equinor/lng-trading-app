@@ -77,9 +77,9 @@ const EPA_COLUMNS: Column[] = [
   ],
 ]
 const EPA_OIL_COLUMNS: Column[] = [
-  ["epa_brent_base", "Brent [EPA] Base", "EPA Brent base case, USD nominal."],
-  ["epa_brent_high", "Brent [EPA] High", "EPA Brent high case, USD nominal."],
-  ["epa_brent_low", "Brent [EPA] Low", "EPA Brent low case, USD nominal."],
+  ["epa_brent_base", "Brent [EPA] Base", "EPA Brent base case, USD 2026 real."],
+  ["epa_brent_high", "Brent [EPA] High", "EPA Brent high case, USD 2026 real."],
+  ["epa_brent_low", "Brent [EPA] Low", "EPA Brent low case, USD 2026 real."],
 ]
 const OIL_SWITCHING_COLUMNS: Column[] = [
   ["crude_17_2", "17.2% Crude", "Brent [EPA] Base * 17.2%."],

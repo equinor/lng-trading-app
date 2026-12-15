@@ -55,9 +55,9 @@ class MidTermCurvesRepository:
                   MAX(CASE WHEN curve_id = 'TTF [EPA]' THEN price END) AS epa_ttf,
                   MAX(CASE WHEN curve_id = 'HH [EPA]' THEN price END) AS epa_hh,
                   MAX(CASE WHEN curve_id = 'NBP [EPA]' THEN price END) AS epa_nbp,
-                  MAX(CASE WHEN curve_id = 'Brent - Base case [USD nominal]' THEN price END) AS epa_brent_base,
-                  MAX(CASE WHEN curve_id = 'Brent - High case [USD nominal]' THEN price END) AS epa_brent_high,
-                  MAX(CASE WHEN curve_id = 'Brent - Low case [USD nominal]' THEN price END) AS epa_brent_low
+                  MAX(CASE WHEN curve_id = 'Brent - Base case [USD 2026 real]' THEN price END) AS epa_brent_base,
+                  MAX(CASE WHEN curve_id = 'Brent - High case [USD 2026 real]' THEN price END) AS epa_brent_high,
+                  MAX(CASE WHEN curve_id = 'Brent - Low case [USD 2026 real]' THEN price END) AS epa_brent_low
               FROM {epa_table}
               GROUP BY start_date
             )

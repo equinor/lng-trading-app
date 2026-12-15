@@ -9,7 +9,7 @@ from typing import Any
 
 from app.features.mid_term_curves.schemas import CurvePrices
 
-# Brent-linked oil switching curves, as a share of the EPA Brent base case.
+# Brent-linked oil switching curves, as a share of the EPA Brent base case in 2026 USD.
 CRUDE_SHARES = {
     "crude_17_2": 0.172,
     "crude_15_5": 0.155,
