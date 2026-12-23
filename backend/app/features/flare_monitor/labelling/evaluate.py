@@ -12,6 +12,7 @@ from app.features.flare_monitor.collector.classifier import (
     ThermalBlobClassifier,
     crop_region,
     decode_grey,
+    is_featureless,
 )
 from app.features.flare_monitor.collector.state import Label
 from app.features.flare_monitor.labelling.images import LabelImage
@@ -27,6 +28,8 @@ ENOUGH_LABELS = 20
 class _Sample:
     truth: str  # flare, no_flare or unusable
     grey: np.ndarray | None
+    # No structure in the frame, which the classifier rejects before looking at the flare.
+    blank: bool = False
 
 
 def _predicted(label: Label, usable: bool) -> str:
@@ -46,7 +49,7 @@ def _score(samples: list[_Sample], config: CameraConfig) -> dict[str, int]:
         "wrongly_usable": 0,  # obstructed image the rule accepted
     }
     for sample in samples:
-        if sample.grey is None:
+        if sample.grey is None or sample.blank:
             predicted = "unusable"
         else:
             result = classifier.classify_grey(sample.grey, config)
@@ -101,7 +104,7 @@ def _suggest_glow(
     """
     levels: dict[str, list[float]] = {"flare": [], "no_flare": []}
     for sample in samples:
-        if sample.grey is not None and sample.truth in levels:
+        if sample.grey is not None and not sample.blank and sample.truth in levels:
             levels[sample.truth].append(
                 float(crop_region(sample.grey, config.roi).mean())
             )
@@ -171,8 +174,9 @@ def evaluate(
         label = store.labels.get(image.key)
         if label not in ("flare", "no_flare", "unusable"):
             continue
+        grey = decode_grey(image.path.read_bytes())
         by_camera.setdefault(image.camera_id, []).append(
-            _Sample(label, decode_grey(image.path.read_bytes()))
+            _Sample(label, grey, grey is not None and is_featureless(grey))
         )
 
     cameras = []

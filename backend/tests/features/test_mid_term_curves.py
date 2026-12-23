@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from app.features.mid_term_curves.curves import derive_prices
+from app.features.mid_term_curves.repository import MidTermCurvesRepository
 from app.features.mid_term_curves.service import MidTermCurvesService
 
 JAN = dt.date(2026, 1, 1)
@@ -11,6 +12,18 @@ JAN = dt.date(2026, 1, 1)
 
 def _source(**values: Any) -> dict[str, Any]:
     return {"start_date": JAN, **values}
+
+
+def test_repository_selects_real_epa_brent_cases(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fetch_prices(query: str) -> list[dict[str, Any]]:
+        for case in ("Base", "High", "Low"):
+            assert f"Brent - {case} case [USD 2026 real]" in query
+            assert f"Brent - {case} case [USD nominal]" not in query
+        return [_source(epa_brent_base=80.0)]
+
+    monkeypatch.setattr("app.features.mid_term_curves.repository.fetch_all", fetch_prices)
+    prices = MidTermCurvesRepository().list_prices()
+    assert derive_prices(prices[0]).crude_17_2 == pytest.approx(13.76)
 
 
 def test_oil_curves_are_shares_of_epa_brent_base() -> None:
