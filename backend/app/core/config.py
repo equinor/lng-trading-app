@@ -132,6 +132,11 @@ class Settings(BaseSettings):
         "ms_vulcan_gplng_plab.fundamentals_silver.lng_outage_events"
     )
 
+    # Platts pipeline notices extracted per LNG plant (one row per notice version and plant)
+    PIPELINE_NOTICE_EVENTS_TABLE: str = (
+        "ms_vulcan_gplng_plab.fundamentals_silver.pipeline_notice_events"
+    )
+
     SENTRY_DSN: str | None = None
 
     # --- Equinor Atlas Email ---

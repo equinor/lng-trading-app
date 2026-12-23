@@ -8,7 +8,9 @@ from app.features.pipeline_nominations.router import router as pipeline_nominati
 from app.features.lng_balance.router import router as lng_balance_router
 from app.features.flare_monitor.router import router as flare_monitor_router
 from app.features.mid_term_curves.router import router as mid_term_curves_router
+from app.features.pipeline_notices.router import router as pipeline_notices_router
 from app.features.plant_outages.router import router as plant_outages_router
+from app.features.plants.router import router as plants_router
 from app.features.powerline_monitoring.router import router as powerline_monitoring_router
 
 api_router = APIRouter()
@@ -38,6 +40,12 @@ api_router.include_router(
     prefix="/plant-outages",
     tags=["plant-outages"],
 )
+api_router.include_router(
+    pipeline_notices_router,
+    prefix="/pipeline-notices",
+    tags=["pipeline-notices"],
+)
+api_router.include_router(plants_router, prefix="/plants", tags=["plants"])
 api_router.include_router(utils.router, prefix="/utils", tags=["utils"])
 # api_router.include_router(items.router)
 

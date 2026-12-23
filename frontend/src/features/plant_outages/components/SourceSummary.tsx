@@ -2,8 +2,8 @@ import type { Summary } from "@/features/plant_outages/api"
 import { formatNumber } from "@/features/plant_outages/utils"
 
 /**
- * Events per source in view. The sources report the same outages, so each source has its own row
- * and the rows are not added up.
+ * Outages per source in view. The sources report the same outages, so each source has its own
+ * row and the rows are not added up; "only this source" counts the outages nobody else reports.
  */
 export function SourceSummary({ summary }: { summary: Summary }) {
   return (
@@ -15,7 +15,10 @@ export function SourceSummary({ summary }: { summary: Summary }) {
               Source
             </th>
             <th scope="col" className="px-3 py-1.5 text-right font-medium">
-              Events
+              Outages
+            </th>
+            <th scope="col" className="px-3 py-1.5 text-right font-medium">
+              Only this source
             </th>
             <th scope="col" className="px-3 py-1.5 text-right font-medium">
               Plants
@@ -35,13 +38,16 @@ export function SourceSummary({ summary }: { summary: Summary }) {
                 {row.source}
               </th>
               <td className="px-3 py-1.5 text-right tabular-nums">
-                {row.events}
+                {row.outages}
+              </td>
+              <td className="px-3 py-1.5 text-right tabular-nums">
+                {row.sole_outages}
               </td>
               <td className="px-3 py-1.5 text-right tabular-nums">
                 {row.plants}
               </td>
               <td className="px-3 py-1.5 text-right tabular-nums">
-                {row.active_events}
+                {row.active_outages}
               </td>
               <td className="px-3 py-1.5 text-right tabular-nums">
                 {formatNumber(row.lost_mt, 1)}
